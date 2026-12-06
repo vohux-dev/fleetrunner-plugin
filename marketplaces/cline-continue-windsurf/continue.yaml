@@ -1,0 +1,7 @@
+name: FleetRunner MCP
+version: 0.1.1
+schema: v1
+mcpServers:
+  - name: fleetrunner
+    command: npx
+    args: ["-y", "@vohux/fleetrunner-mcp"]

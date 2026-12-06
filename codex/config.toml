@@ -1,0 +1,4 @@
+# Add to ~/.codex/config.toml
+[mcp_servers.fleetrunner]
+command = "/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl"
+args = ["mcp"]

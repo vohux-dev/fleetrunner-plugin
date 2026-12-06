@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "fleetrunner": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@vohux/fleetrunner-mcp"
+      ]
+    }
+  }
+}

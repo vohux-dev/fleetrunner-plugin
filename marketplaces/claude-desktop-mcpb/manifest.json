@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "manifest_version": "0.4",
+  "name": "fleetrunner",
+  "display_name": "FleetRunner",
+  "version": "0.1.1",
+  "description": "Safe macOS background job scheduler for AI agents \u2014 manage recurring, watch-path, and continuous jobs through FleetRunner with one Login Item and Touch ID approval.",
+  "long_description": "FleetRunner consolidates macOS scheduled, watch-path, and continuous background jobs under one signed Login Item with Touch ID human-in-the-loop approval for AI agents.",
+  "author": {
+    "name": "Vohux Inc.",
+    "email": "support@vohux.com",
+    "url": "https://vohux.com"
+  },
+  "homepage": "https://vohux.com/fleetrunner",
+  "documentation": "https://github.com/vohux-dev/fleetrunner-plugin#readme",
+  "support": "https://github.com/vohux-dev/fleetrunner-plugin/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
+      "env": {
+        "MCP_READ_ONLY": "${user_config.read_only}"
+      }
+    }
+  },
+  "user_config": {
+    "read_only": {
+      "type": "boolean",
+      "title": "Read-Only Mode",
+      "description": "Allow only read-only inspection tools (health, list_jobs, job_status, tail_logs, notices).",
+      "default": false,
+      "required": false
+    }
+  },
+  "tools": [
+    {
+      "name": "health",
+      "description": "Read scheduler daemon health, active alerts, Full Disk Access state, governor load, and signed-ledger status."
+    },
+    {
+      "name": "list_jobs",
+      "description": "List all managed jobs with enabled state, current phase, next scheduled fire time, and last exit status."
+    },
+    {
+      "name": "job_status",
+      "description": "Inspect detailed runtime state, skip reason, crash-loop level, schedule, and log paths for a single job."
+    },
+    {
+      "name": "tail_logs",
+      "description": "Read the last N lines (1..500, default 50) of a job's stdout or stderr log."
+    },
+    {
+      "name": "notices",
+      "description": "List absorbed plists and native ~/Library/LaunchAgents plists that have not been imported yet."
+    },
+    {
+      "name": "list_pending_approvals",
+      "description": "List unapproved job files waiting for human review, including exact sha256 hashes, argv, and dangerous env flags."
+    },
+    {
+      "name": "kickstart_job",
+      "description": "Immediately start an approved job (pass kill=true to terminate and restart an already-running copy)."
+    },
+    {
+      "name": "run_now",
+      "description": "Start an approved job immediately if idle; refuses if already running."
+    },
+    {
+      "name": "stop_job",
+      "description": "Stop the current run of a job without disabling future scheduled runs."
+    },
+    {
+      "name": "enable_job",
+      "description": "Enable an approved job (refuses if a native launchd copy of the same label is still loaded)."
+    },
+    {
+      "name": "disable_job",
+      "description": "Disable an approved job and stop any currently running instance."
+    },
+    {
+      "name": "propose_job",
+      "description": "Create a new disabled, unapproved job definition instead of writing a raw LaunchAgent plist. Follow with list_pending_approvals and request_owner_approval."
+    },
+    {
+      "name": "import_plist",
+      "description": "Import a native launchd plist into the scheduler as a disabled, unapproved job (or pass dryRun=true to preview)."
+    },
+    {
+      "name": "edit_schedule",
+      "description": "Update a job's schedule (--every, --calendar, --continuous, --off, --on); leaves the edited job unapproved until human confirmation."
+    },
+    {
+      "name": "request_owner_approval",
+      "description": "Prompt the macOS user (Touch ID or login password) to review and sign an unapproved job file at its exact sha256."
+    }
+  ],
+  "prompts": [],
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": [
+      "darwin"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  },
+  "privacy_policies": [
+    "https://vohux.com/privacy"
+  ],
+  "keywords": [
+    "fleetrunner",
+    "macos",
+    "scheduler",
+    "launchd",
+    "cron",
+    "background-jobs",
+    "mcp",
+    "security"
+  ],
+  "license": "Apache-2.0"
+}

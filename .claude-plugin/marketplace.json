@@ -1,0 +1,29 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "vohux-plugins",
+  "description": "Official Vohux Inc. AI coding agent plugins.",
+  "version": "0.1.1",
+  "owner": {
+    "name": "Vohux Inc.",
+    "email": "support@vohux.com",
+    "url": "https://vohux.com"
+  },
+  "plugins": [
+    {
+      "name": "fleetrunner",
+      "description": "Safe macOS background job scheduler for AI agents \u2014 manage recurring, watch-path, and continuous jobs through FleetRunner with one Login Item and Touch ID approval.",
+      "author": {
+        "name": "Vohux Inc.",
+        "email": "support@vohux.com",
+        "url": "https://vohux.com"
+      },
+      "category": "productivity",
+      "homepage": "https://vohux.com/fleetrunner",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/vohux-dev/fleetrunner-plugin.git",
+        "path": "."
+      }
+    }
+  ]
+}

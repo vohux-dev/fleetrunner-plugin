@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "fleetrunner": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@vohux/fleetrunner-mcp"
+      ]
+    }
+  }
+}

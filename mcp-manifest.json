@@ -1,0 +1,36 @@
+{
+  "$schema": "https://mcp-manifest.dev/schema/v0.1.json",
+  "version": "0.1",
+  "server": {
+    "name": "fleetrunner",
+    "displayName": "FleetRunner",
+    "description": "Safe macOS background job scheduler for AI agents \u2014 manage recurring, watch-path, and continuous jobs through FleetRunner with one Login Item and Touch ID approval.",
+    "version": "0.1.1",
+    "homepage": "https://vohux.com/fleetrunner",
+    "license": "Apache-2.0"
+  },
+  "install": [
+    {
+      "method": "npm",
+      "package": "@vohux/fleetrunner-mcp",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@vohux/fleetrunner-mcp"
+      ],
+      "priority": 0
+    },
+    {
+      "method": "binary",
+      "command": "/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl",
+      "args": [
+        "mcp"
+      ],
+      "platforms": [
+        "darwin"
+      ],
+      "priority": 1
+    }
+  ],
+  "transport": "stdio"
+}

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!--
+    Scheduler app mark (64px and larger slots): three parallel governed execution
+    lanes on a 208px vertical cadence, two scheduled-queue rings aligned on x=668,
+    and an emerald active-runner badge on the centre lane with 28px clear separation.
+
+    Clean-room geometric construction on the 1024 grid matching the Vohux obsidian
+    and warm-gold sibling palette. Small slots (16px and 32px) use assets/icon-small.svg
+    so stroke widths and inter-lane gaps stay above two device pixels.
+  -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1b2030"/>
+      <stop offset="55%" stop-color="#0e1118"/>
+      <stop offset="100%" stop-color="#08090c"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e8cd74"/>
+      <stop offset="45%" stop-color="#c9a84c"/>
+      <stop offset="100%" stop-color="#9e8438"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="12%" stop-color="#ffffff" stop-opacity="0.04"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="squircle">
+      <rect x="100" y="100" width="824" height="824" rx="184" ry="184"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#bg)"/>
+
+    <!-- Upper, centre, and lower scheduled-cadence lanes -->
+    <g fill="none" stroke="url(#gold)" stroke-linecap="round">
+      <path d="M 236 304 L 540 304" stroke-width="54"/>
+      <circle cx="668" cy="304" r="44" stroke-width="36"/>
+
+      <path d="M 236 512 L 478 512" stroke-width="54"/>
+
+      <path d="M 236 720 L 540 720" stroke-width="54" opacity="0.78"/>
+      <circle cx="668" cy="720" r="44" stroke-width="36" opacity="0.78"/>
+    </g>
+
+    <!-- Centre active-execution badge (emerald live-run ring + forward chevron) -->
+    <circle cx="668" cy="512" r="98" fill="none" stroke="#34d399" stroke-width="40"/>
+    <path d="M 646 470 L 710 512 L 646 554 Z" fill="#34d399" stroke="#34d399" stroke-width="14" stroke-linejoin="round"/>
+
+    <rect x="100" y="100" width="824" height="824" fill="url(#sheen)"/>
+  </g>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="184" ry="184"
+        fill="none" stroke="#c9a84c" stroke-opacity="0.22" stroke-width="3"/>
+</svg>
