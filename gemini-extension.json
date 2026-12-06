@@ -1,0 +1,14 @@
+{
+  "name": "fleetrunner",
+  "version": "0.1.1",
+  "description": "Safe macOS background job scheduler for AI agents \u2014 manage recurring, watch-path, and continuous jobs through FleetRunner with one Login Item and Touch ID approval.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "fleetrunner": {
+      "command": "/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

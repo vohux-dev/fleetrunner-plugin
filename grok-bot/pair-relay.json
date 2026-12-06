@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "plugin": "fleetrunner",
+  "displayName": "FleetRunner",
+  "bundleId": "com.vohux.jobrunner",
+  "version": "0.1.1",
+  "localObserverCommand": [
+    "/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl",
+    "mcp",
+    "--read-only"
+  ],
+  "proposalCommand": [
+    "/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl",
+    "--json"
+  ],
+  "approvalPolicy": "ownerPresenceRequiredOnMac",
+  "allowedRemoteOps": [
+    "health",
+    "list_jobs",
+    "job_status",
+    "tail_logs",
+    "notices",
+    "list_pending_approvals",
+    "propose_job"
+  ]
+}

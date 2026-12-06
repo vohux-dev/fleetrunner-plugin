@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "fleetrunner": {
+      "command": "/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

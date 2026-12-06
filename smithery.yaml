@@ -1,0 +1,12 @@
+# Smithery MCP registry configuration for FleetRunner
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      readOnly:
+        type: boolean
+        default: false
+        description: Expose only read-only inspection tools.
+  commandFunction: |-
+    (config) => ({ command: 'npx', args: config.readOnly ? ['-y', '@vohux/fleetrunner-mcp', '--read-only'] : ['-y', '@vohux/fleetrunner-mcp'] })
