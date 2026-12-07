@@ -3,7 +3,7 @@
   "name": "com.vohux/fleetrunner",
   "title": "FleetRunner",
   "description": "Safe macOS background job scheduler & launchd firewall with Touch ID approval (15 MCP tools).",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "websiteUrl": "https://vohux.com/fleetrunner",
   "repository": {
     "url": "https://github.com/vohux-dev/fleetrunner-plugin",
@@ -12,8 +12,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/vohux-dev/fleetrunner-plugin/releases/download/v0.1.1/fleetrunner-0.1.1.mcpb",
-      "fileSha256": "16c4699b34ef5e25854ba684063b2cce2808f648bedcd32e69f2e5d9e287f602",
+      "identifier": "https://github.com/vohux-dev/fleetrunner-plugin/releases/download/v0.1.3/fleetrunner-0.1.3.mcpb",
+      "fileSha256": "f053cf90005d6728fbeb74bca45ad48721b20868201566b96cd68d0715b63c09",
       "transport": {
         "type": "stdio"
       }
