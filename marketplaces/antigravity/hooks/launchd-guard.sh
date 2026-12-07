@@ -39,10 +39,12 @@ folded_raw = re.sub(r"[\"\x27\\\r\n]", "", raw_cmd)
 if not trigger_re.search(folded_raw):
     sys.exit(0)
 
-# Check raw_cmd BEFORE comment stripping so heredocs (`<<`), `$(...)`, and backticks
-# can never hide executable substitutions inside `#` lines.
-if "$(" in raw_cmd or "`" in raw_cmd or "<<" in raw_cmd:
-    block()
+# Check both raw_cmd and folded_raw BEFORE comment stripping so heredocs (`<<`),
+# command/process substitutions (`$(...)`, `<(...)`, `>(...)`, backticks), and
+# backslash-newline-split `$\<newline>(` inside double quotes can never execute.
+for candidate in (raw_cmd, folded_raw):
+    if any(op in candidate for op in ("$(", "$[", "`", "<<", "<(", ">(")):
+        block()
 
 def strip_continuations_and_comments(s: str) -> str:
     out: list[str] = []
