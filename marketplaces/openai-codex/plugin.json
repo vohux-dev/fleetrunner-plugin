@@ -1,8 +1,8 @@
 {
   "name": "fleetrunner",
   "displayName": "FleetRunner",
-  "version": "1.0.0",
-  "description": "Safe macOS background job scheduler for AI agents \u2014 manage recurring, watch-path, and continuous jobs through FleetRunner with one Login Item and Touch ID approval.",
+  "version": "1.0.1",
+  "description": "Safe macOS background job scheduler for AI agents — manage recurring, watch-path, and continuous jobs through FleetRunner with one Login Item and Touch ID approval.",
   "author": {
     "name": "Vohux Inc.",
     "email": "support@vohux.com",

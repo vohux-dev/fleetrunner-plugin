@@ -6,7 +6,7 @@
 
 - **Website & Docs:** [https://vohux.com/fleetrunner](https://vohux.com/fleetrunner) · [https://docs.vohux.com/fleetrunner/getting-started/introduction](https://docs.vohux.com/fleetrunner/getting-started/introduction)
 - **Download macOS App (`v1.0.0`, Universal macOS 13+, Developer ID Signed & Apple Notarized):** [FleetRunner-1.0.0.dmg](https://downloads.vohux.com/fleetrunner/FleetRunner-1.0.0.dmg) or `brew install --cask medlars/tap/fleetrunner`
-- **Official MCP Registry:** `com.vohux/fleetrunner`
+- **Plugin & MCP Bundle (`v1.0.1`):** [fleetrunner-1.0.1.mcpb](https://downloads.vohux.com/fleetrunner/fleetrunner-1.0.1.mcpb) · Official MCP Registry: `com.vohux/fleetrunner@1.0.1`
 
 ## Why FleetRunner?
 
