@@ -1,13 +1,18 @@
 cask "fleetrunner" do
-  version "0.1.3"
-  sha256 "6e8f00d859af1a474b2e0e4b3862dca9804db34efb0514c0dae705170b762289"
+  version "1.0.0"
+  sha256 "2a6a8512a22d15d999c406da469524aee2f2d1f4bfbe67aebda599c9cfd74ead"
 
   url "https://downloads.vohux.com/fleetrunner/FleetRunner-#{version}.dmg"
   name "FleetRunner"
   desc "Governed macOS background job scheduler with Touch ID approval and MCP server"
   homepage "https://vohux.com/fleetrunner"
 
-  depends_on macos: ">= :ventura"
+  livecheck do
+    url "https://downloads.vohux.com/fleetrunner/appcast.xml"
+    strategy :sparkle
+  end
+
+  depends_on macos: ">= :sonoma"
 
   app "FleetRunner.app"
   binary "#{appdir}/FleetRunner.app/Contents/MacOS/fleetrunnerctl"

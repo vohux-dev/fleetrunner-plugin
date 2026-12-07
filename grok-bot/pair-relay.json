@@ -3,7 +3,7 @@
   "plugin": "fleetrunner",
   "displayName": "FleetRunner",
   "bundleId": "com.vohux.jobrunner",
-  "version": "0.1.3",
+  "version": "1.0.0",
   "localObserverCommand": [
     "/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl",
     "mcp",
