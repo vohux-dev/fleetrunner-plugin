@@ -14,7 +14,7 @@
       <stop offset="55%" stop-color="#0e1118"/>
       <stop offset="100%" stop-color="#08090c"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="236" y1="260" x2="712" y2="764">
       <stop offset="0%" stop-color="#e8cd74"/>
       <stop offset="45%" stop-color="#c9a84c"/>
       <stop offset="100%" stop-color="#9e8438"/>
