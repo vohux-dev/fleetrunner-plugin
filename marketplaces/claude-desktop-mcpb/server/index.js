@@ -10,7 +10,7 @@ import { existsSync } from "node:fs";
 
 const DISPLAY_NAME = "FleetRunner";
 const SLUG = "fleetrunner";
-const VERSION = "0.1.1";
+const VERSION = "0.1.3";
 const DEFAULT_CTL = process.env.FLEETRUNNER_CTL_PATH || "/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl";
 const READ_ONLY =
   process.argv.includes("--read-only") ||

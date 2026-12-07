@@ -3,7 +3,7 @@
 **Safe Cron & `launchd` Firewall for macOS and AI Coding Agents — Cryptographic Signed Ledger + Native Touch ID Approval + 15 Stdio MCP Tools.**
 
 - **Website & Docs:** [https://vohux.com/fleetrunner](https://vohux.com/fleetrunner) · [https://docs.vohux.com/fleetrunner/getting-started/introduction](https://docs.vohux.com/fleetrunner/getting-started/introduction)
-- **Download macOS App (`v0.1.1`, Universal macOS 13+, Developer ID Signed & Apple Notarized):** [FleetRunner-0.1.1.dmg](https://downloads.vohux.com/fleetrunner/FleetRunner-0.1.1.dmg) or `brew install --cask medlars/tap/fleetrunner`
+- **Download macOS App (`v0.1.3`, Universal macOS 13+, Developer ID Signed & Apple Notarized):** [FleetRunner-0.1.3.dmg](https://downloads.vohux.com/fleetrunner/FleetRunner-0.1.3.dmg) or `brew install --cask medlars/tap/fleetrunner`
 - **Official MCP Registry:** `com.vohux/fleetrunner`
 
 ## Why FleetRunner?
