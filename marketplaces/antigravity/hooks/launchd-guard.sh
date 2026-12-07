@@ -19,11 +19,32 @@ inp = d.get("tool_input") or d.get("input") or {}
 if not isinstance(inp, dict):
     sys.exit(0)
 
-cmd = str(inp.get("command") or inp.get("CommandLine") or "").strip()
-if not cmd:
+raw_cmd = str(inp.get("command") or inp.get("CommandLine") or "").strip()
+if not raw_cmd:
     sys.exit(0)
 
-def strip_continuations(s: str) -> str:
+display_name = os.environ["DISPLAY_NAME"]
+slug = os.environ["PLUGIN_SLUG"]
+ctl_abs = f"/Applications/{display_name}.app/Contents/MacOS/{slug}ctl"
+
+def block() -> None:
+    sys.stderr.write(
+        f"Blocked direct launchd installation: schedule background jobs through {display_name} "
+        f"({slug} MCP propose_job / import_plist) so they stay governed under one Login Item and Touch ID approval.\n"
+    )
+    sys.exit(2)
+
+trigger_re = re.compile(r"launch(?:agents|daemons)|launchctl", re.IGNORECASE)
+folded_raw = re.sub(r"[\"\x27\\\r\n]", "", raw_cmd)
+if not trigger_re.search(folded_raw):
+    sys.exit(0)
+
+# Check raw_cmd BEFORE comment stripping so heredocs (`<<`), `$(...)`, and backticks
+# can never hide executable substitutions inside `#` lines.
+if "$(" in raw_cmd or "`" in raw_cmd or "<<" in raw_cmd:
+    block()
+
+def strip_continuations_and_comments(s: str) -> str:
     out: list[str] = []
     in_sq = False
     in_dq = False
@@ -39,7 +60,7 @@ def strip_continuations(s: str) -> str:
                 word_boundary = True
                 out.append(ch)
             i += 1
-        elif ch == "'"'"'" and not in_dq:
+        elif ch == "\x27" and not in_dq:
             in_sq = not in_sq
             word_boundary = False
             out.append(ch)
@@ -60,49 +81,25 @@ def strip_continuations(s: str) -> str:
                 out.append(s[i : i + 2])
                 i += 2
         else:
-            word_boundary = ch in " \t\r\n;&|()<>"
+            # Note: `\r` is NOT whitespace in Bash default IFS; only space, tab, newline, and metacharacters start `#` comments.
+            word_boundary = ch in " \t\n;&|()<>"
             out.append(ch)
             i += 1
     return "".join(out)
 
-cmd = strip_continuations(cmd)
-
-display_name = os.environ["DISPLAY_NAME"]
-slug = os.environ["PLUGIN_SLUG"]
-ctl_abs = f"/Applications/{display_name}.app/Contents/MacOS/{slug}ctl"
-
-def block() -> None:
-    sys.stderr.write(
-        f"Blocked direct launchd installation: schedule background jobs through {display_name} "
-        f"({slug} MCP propose_job / import_plist) so they stay governed under one Login Item and Touch ID approval.\n"
-    )
-    sys.exit(2)
-
-trigger_re = re.compile(r"launch(?:agents|daemons)|launchctl", re.IGNORECASE)
+cmd = strip_continuations_and_comments(raw_cmd)
 
 lx = shlex.shlex(cmd, posix=True, punctuation_chars=";&|<>()\n")
 lx.commenters = ""
-lx.whitespace = " \t\r"
+lx.whitespace = " \t"
 lx.whitespace_split = True
 try:
     raw_tokens = list(lx)
 except ValueError:
-    unquoted = re.sub(r"[\"\x27\\]", "", cmd)
-    if trigger_re.search(unquoted):
-        block()
-    sys.exit(0)
-
-unquoted_all = re.sub(r"[\"\x27\\]", "", cmd)
-if not any(trigger_re.search(t) for t in raw_tokens) and not trigger_re.search(unquoted_all):
-    sys.exit(0)
-
-# Once LaunchAgents, LaunchDaemons, or launchctl appears anywhere in the command,
-# enforce a strict whole-command read-only allowlist across EVERY segment:
-# - No command substitutions (`$(...)` or backticks)
-# - No file output redirections (only `/dev/null` or fd duplications `2>&1`)
-# - Every pipeline/list segment must be a pure read-only inspection utility or pinned fleetrunnerctl.
-if "$(" in cmd or "`" in cmd:
     block()
+
+if not raw_tokens:
+    sys.exit(0)
 
 redir_ops = {">", ">>", ">|", ">&", "&>", "&>>", "<>", "<", "<<", "<<<", "<&", "<<-"}
 out_redir_ops = {">", ">>", ">|", ">&", "&>", "&>>", "<>"}
@@ -150,7 +147,7 @@ if cur:
     segments.append(cur)
 
 if not segments:
-    block()
+    sys.exit(0)
 
 readonly_bins = {
     "ls", "stat", "file", "head", "tail", "cat", "grep", "egrep", "fgrep", "rg",
@@ -159,7 +156,6 @@ readonly_bins = {
 
 for seg in segments:
     idx = 0
-    # Allow bare `sudo` (no flags such as `-D`/`--chdir`/`-u`) or `command -v`/`-V` only.
     if seg[idx] == "sudo" or seg[idx] == "/usr/bin/sudo":
         idx += 1
         if idx >= len(seg) or seg[idx].startswith("-"):
