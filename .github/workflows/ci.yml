@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verify launchd-guard hook, Node ESM/signal handling, and manifests
+        run: |
+          bash -n hooks/launchd-guard.sh
+          bash -n marketplaces/antigravity/hooks/launchd-guard.sh
+          cmp -s hooks/launchd-guard.sh marketplaces/antigravity/hooks/launchd-guard.sh
+
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          guard = Path("hooks/launchd-guard.sh")
+
+          def run_hook(cmd: str) -> subprocess.CompletedProcess:
+              payload = json.dumps({"tool_input": {"command": cmd}})
+              return subprocess.run(["/bin/bash", str(guard)], input=payload, capture_output=True, text=True)
+
+          for blocked in [
+              "launchctl bootstrap gui/501 ~/Library/LaunchAgents/com.foo.plist",
+              "sudo launchctl load -w /Library/LaunchDaemons/com.foo.plist",
+              "cp foo.plist ~/Library/LaunchAgents/",
+              "cp foo.plist ~/Library/LaunchAgents;echo done",
+              '(mv a.plist "/Library/LaunchDaemons")',
+              'cp "foo;bar.plist" "$HOME/Library/LaunchAgents/my agent.plist"',
+              "cat foo.plist >| ~/Library/LaunchAgents/com.foo.plist",
+              'mv a.plist "/Library/LaunchDaemons/com.foo.plist"',
+              'exec cp foo.plist ~/Library/LaunchAgents/',
+              '{ cp foo.plist ~/Library/LaunchAgents/; }',
+              'echo "<plist/>" |& tee /Library/LaunchDaemons/com.foo.plist',
+              'cp "my agent.plist" "$HOME/Library/LaunchAgents/"',
+              'printf "<plist/>" | sudo tee "/Library/LaunchDaemons/com.foo.plist"',
+              'python3 -c \'open("/Library/LaunchDaemons/com.foo.plist", "w").write("x")\'',
+          ]:
+              res = run_hook(blocked)
+              assert res.returncode == 2, f"expected exit 2 for: {blocked} (got {res.returncode})"
+
+          for allowed in [
+              "launchctl print gui/501/com.foo.bar",
+              "sudo launchctl print system/com.foo.bar",
+              "command -v launchctl",
+              'grep "launchctl bootstrap" README.md',
+              "plutil -p ~/Library/LaunchAgents/com.foo.bar.plist",
+              'ls -la "/Library/LaunchDaemons"',
+              "git status -sb",
+          ]:
+              res = run_hook(allowed)
+              assert res.returncode == 0, f"expected exit 0 for: {allowed} (got {res.returncode})"
+
+          mcpb_pkg = json.loads(Path("marketplaces/claude-desktop-mcpb/package.json").read_text())
+          assert mcpb_pkg["type"] == "module"
+          assert mcpb_pkg["version"] == "1.0.1"
+
+          env = dict(os.environ, FLEETRUNNER_CTL_PATH="/nonexistent/fleetrunnerctl")
+          for entry in [
+              "marketplaces/npm-mcp-package/bin/cli.js",
+              "marketplaces/claude-desktop-mcpb/server/index.js",
+          ]:
+              proc = subprocess.run(
+                  ["node", entry, "--read-only"],
+                  input=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}) + "\n",
+                  capture_output=True,
+                  text=True,
+                  env=env,
+                  check=True,
+              )
+              reply = json.loads(proc.stdout.strip())
+              assert len(reply["result"]["tools"]) == 6
+
+          srv = json.loads(Path("server.json").read_text())
+          assert srv["version"] == "1.0.1"
+          assert len(srv["packages"][0]["fileSha256"]) == 64
+          print("All FleetRunner v1.0.1 plugin verification checks passed.")
+          PY

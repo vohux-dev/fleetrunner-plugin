@@ -1,7 +1,7 @@
 id = "fleetrunner"
 name = "FleetRunner MCP"
 description = "Safe macOS background job scheduler for AI agents — manage recurring, watch-path, and continuous jobs through FleetRunner with one Login Item and Touch ID approval."
-version = "1.0.0"
+version = "1.0.1"
 schema_version = 1
 authors = ["Vohux Inc. <support@vohux.com>"]
 repository = "https://github.com/vohux/fleetrunner-plugin"
