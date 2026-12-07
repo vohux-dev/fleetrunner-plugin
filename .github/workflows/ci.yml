@@ -55,10 +55,11 @@ jobs:
 
           for allowed in [
               "launchctl print gui/501/com.foo.bar",
+              "sudo launchctl print system/com.foo.bar",
+              "command -v launchctl",
+              'grep "launchctl bootstrap" README.md',
               "plutil -p ~/Library/LaunchAgents/com.foo.bar.plist",
               'ls -la "/Library/LaunchDaemons"',
-              "cp ~/Library/LaunchAgents/com.foo.plist /tmp/backup.plist",
-              "echo ok > /tmp/out.txt && cat ~/Library/LaunchAgents/com.foo.plist",
               "git status -sb",
           ]:
               res = run_hook(allowed)

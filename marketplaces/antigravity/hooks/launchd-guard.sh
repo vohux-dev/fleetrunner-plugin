@@ -34,13 +34,7 @@ def block() -> None:
     )
     sys.exit(2)
 
-path_re = re.compile(r"launch(?:agents|daemons)", re.IGNORECASE)
-launchctl_bad_re = re.compile(
-    r"(?:^|[\s;&|(){}`!/])launchctl\s+(?:--\S+\s+|-\S+\s+)*(?:bootstrap|load|submit|enable)(?:\s|[;&|(){}`]|$)"
-)
-
-def touches_launchd(tok: str) -> bool:
-    return bool(path_re.search(tok))
+trigger_re = re.compile(r"launch(?:agents|daemons)|launchctl", re.IGNORECASE)
 
 lx = shlex.shlex(cmd, posix=True, punctuation_chars=";&|<>()\n")
 lx.whitespace = " \t\r"
@@ -48,19 +42,26 @@ lx.whitespace_split = True
 try:
     raw_tokens = list(lx)
 except ValueError:
-    unquoted_cmd = re.sub(r"[\"\x27\\]", "", cmd)
-    if touches_launchd(unquoted_cmd) or launchctl_bad_re.search(unquoted_cmd):
+    unquoted = re.sub(r"[\"\x27\\]", "", cmd)
+    if trigger_re.search(unquoted):
         block()
     sys.exit(0)
 
-if not any(
-    touches_launchd(t) or "launchctl" in t.lower()
-    for t in raw_tokens
-):
+unquoted_all = re.sub(r"[\"\x27\\]", "", cmd)
+if not any(trigger_re.search(t) for t in raw_tokens) and not trigger_re.search(unquoted_all):
     sys.exit(0)
+
+# Once LaunchAgents, LaunchDaemons, or launchctl appears anywhere in the command,
+# enforce a strict whole-command read-only allowlist across EVERY segment:
+# - No command substitutions (`$(...)` or backticks)
+# - No file output redirections (only `/dev/null` or fd duplications `2>&1`)
+# - Every pipeline/list segment must be a pure read-only inspection utility or pinned fleetrunnerctl.
+if "$(" in cmd or "`" in cmd:
+    block()
 
 redir_ops = {">", ">>", ">|", ">&", "&>", "&>>", "<>", "<", "<<", "<<<", "<&", "<<-"}
 out_redir_ops = {">", ">>", ">|", ">&", "&>", "&>>", "<>"}
+in_redir_ops = {"<", "<<", "<<<", "<&", "<<-"}
 
 tokens: list[str] = []
 for tok in raw_tokens:
@@ -72,8 +73,15 @@ for tok in raw_tokens:
 
 for i, tok in enumerate(tokens):
     if tok in out_redir_ops:
-        if i + 1 >= len(tokens) or touches_launchd(tokens[i + 1]):
+        if i + 1 >= len(tokens):
             block()
+        target = tokens[i + 1]
+        if tok == ">&" and target.isdigit():
+            continue
+        if target != "/dev/null":
+            block()
+    elif tok in in_redir_ops:
+        block()
 
 seps = {";", "&", "&&", "|", "||", "|&", "&|", "(", ")", "\n", "{", "}"}
 segments: list[list[str]] = []
@@ -86,7 +94,7 @@ while i < len(tokens):
             segments.append(cur)
             cur = []
         i += 1
-    elif tok in redir_ops:
+    elif tok in out_redir_ops:
         if cur and cur[-1].isdigit():
             cur.pop()
         i += 2
@@ -96,93 +104,48 @@ while i < len(tokens):
 if cur:
     segments.append(cur)
 
+if not segments:
+    block()
+
 readonly_bins = {
     "ls", "stat", "file", "head", "tail", "cat", "grep", "egrep", "fgrep", "rg",
     "shasum", "sha256sum", "md5", "wc", "diff", "cmp", "realpath", "dirname", "basename",
-    "which", "type", "whereis", "echo", "printf",
 }
-sudo_arg_flags = {"-u", "-g", "-C", "-D", "-R", "-T", "-h", "-p", "-r", "-t"}
-prefix_wrappers = {"env", "nohup", "time", "nice", "exec", "builtin"}
-shell_interpreters = {"sh", "bash", "zsh", "dash", "ksh", "eval"}
 
 for seg in segments:
-    seg_touches_path = any(touches_launchd(t) for t in seg)
-
     idx = 0
-    is_command_lookup = False
-    while idx < len(seg):
-        tok = seg[idx]
-        base = os.path.basename(tok)
-        if tok in {"!", "{"}:
-            idx += 1
-        elif "=" in tok and not tok.startswith("-"):
-            if touches_launchd(tok):
-                block()
-            idx += 1
-        elif base == "sudo":
-            idx += 1
-            while idx < len(seg) and seg[idx].startswith("-"):
-                if seg[idx] in sudo_arg_flags and idx + 1 < len(seg):
-                    idx += 2
-                else:
-                    idx += 1
-        elif base == "command":
-            idx += 1
-            while idx < len(seg) and seg[idx].startswith("-"):
-                if "v" in seg[idx] or "V" in seg[idx]:
-                    is_command_lookup = True
-                idx += 1
-            if is_command_lookup:
-                break
-        elif base in prefix_wrappers:
-            idx += 1
-            while idx < len(seg) and (
-                seg[idx].startswith("-") or ("=" in seg[idx] and not seg[idx].startswith("-"))
-            ):
-                idx += 1
-        else:
-            break
-
-    if is_command_lookup:
-        continue
+    # Allow bare `sudo` (no flags such as `-D`/`--chdir`/`-u`) or `command -v`/`-V` only.
+    if seg[idx] == "sudo" or seg[idx] == "/usr/bin/sudo":
+        idx += 1
+        if idx >= len(seg) or seg[idx].startswith("-"):
+            block()
+    elif seg[idx] == "command":
+        if len(seg) >= 3 and seg[1] in {"-v", "-V"} and all(not a.startswith("-") for a in seg[2:]):
+            continue
+        block()
 
     if idx >= len(seg):
-        if seg_touches_path:
-            block()
-        continue
+        block()
 
     exe = seg[idx]
     prog = os.path.basename(exe)
     args = seg[idx + 1 :]
 
-    if prog == "launchctl":
-        non_flag_args = [a for a in args if not a.startswith("-")]
-        if non_flag_args and non_flag_args[0] in {"bootstrap", "load", "submit", "enable"}:
-            block()
-        if seg_touches_path and (not non_flag_args or non_flag_args[0] not in {"print", "list", "blame", "procinfo", "error", "help"}):
-            block()
-        continue
-
-    if prog in shell_interpreters or prog in {"xargs", "find"}:
-        joined = re.sub(r"[\"\x27\\]", "", " ".join(args))
-        if seg_touches_path or touches_launchd(joined) or launchctl_bad_re.search(joined):
-            block()
-        continue
-
-    if not seg_touches_path:
-        continue
-
+    if prog in {"which", "type", "whereis"}:
+        if args and all(not a.startswith("-") for a in args):
+            continue
+        block()
     if prog in readonly_bins:
         continue
     if prog == "plutil":
-        if args and args[0] in {"-p", "-lint"} and not any(a in {"-o", "-convert", "-replace", "-insert", "-remove"} for a in args):
+        if args and args[0] in {"-p", "-lint"} and not any(
+            a in {"-o", "-convert", "-replace", "-insert", "-remove"} or a.startswith("-o")
+            for a in args
+        ):
             continue
         block()
-    if prog == "cp":
-        if any(a in {"-t", "--target-directory"} or a.startswith("--target-directory=") for a in args):
-            block()
-        non_flags = [a for a in args if not a.startswith("-")]
-        if len(non_flags) >= 2 and not touches_launchd(non_flags[-1]):
+    if prog == "launchctl":
+        if args and args[0] in {"print", "list", "blame", "procinfo", "error", "help"}:
             continue
         block()
     if exe == ctl_abs and args and args[0] in {"import", "notices", "status", "list", "health"}:
