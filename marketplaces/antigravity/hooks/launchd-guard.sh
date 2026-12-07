@@ -25,8 +25,7 @@ if not cmd:
 
 display_name = os.environ["DISPLAY_NAME"]
 slug = os.environ["PLUGIN_SLUG"]
-ctl_name = f"{slug}ctl"
-ctl_abs = f"/Applications/{display_name}.app/Contents/MacOS/{ctl_name}"
+ctl_abs = f"/Applications/{display_name}.app/Contents/MacOS/{slug}ctl"
 
 def block() -> None:
     sys.stderr.write(
@@ -43,22 +42,21 @@ launchctl_bad_re = re.compile(
 def touches_launchd(tok: str) -> bool:
     return bool(path_re.search(tok))
 
-unquoted_cmd = re.sub(r"[\"\x27\\]", "", cmd)
-if launchctl_bad_re.search(unquoted_cmd):
-    block()
-
 lx = shlex.shlex(cmd, posix=True, punctuation_chars=";&|<>()\n")
 lx.whitespace = " \t\r"
 lx.whitespace_split = True
 try:
     raw_tokens = list(lx)
 except ValueError:
-    if touches_launchd(unquoted_cmd) or "launchctl" in unquoted_cmd.lower():
+    unquoted_cmd = re.sub(r"[\"\x27\\]", "", cmd)
+    if touches_launchd(unquoted_cmd) or launchctl_bad_re.search(unquoted_cmd):
         block()
     sys.exit(0)
 
-# Fast-path only AFTER shlex has resolved quotes and backslash escapes (`Launch"Agents"`, `Launch\Agents`).
-if not any(touches_launchd(t) or os.path.basename(t) == "launchctl" for t in raw_tokens) and not touches_launchd(unquoted_cmd):
+if not any(
+    touches_launchd(t) or "launchctl" in t.lower()
+    for t in raw_tokens
+):
     sys.exit(0)
 
 redir_ops = {">", ">>", ">|", ">&", "&>", "&>>", "<>", "<", "<<", "<<<", "<&", "<<-"}
@@ -101,15 +99,17 @@ if cur:
 readonly_bins = {
     "ls", "stat", "file", "head", "tail", "cat", "grep", "egrep", "fgrep", "rg",
     "shasum", "sha256sum", "md5", "wc", "diff", "cmp", "realpath", "dirname", "basename",
+    "which", "type", "whereis", "echo", "printf",
 }
-prefix_wrappers = {"command", "builtin", "nohup", "time", "nice"}
+sudo_arg_flags = {"-u", "-g", "-C", "-D", "-R", "-T", "-h", "-p", "-r", "-t"}
+prefix_wrappers = {"env", "nohup", "time", "nice", "exec", "builtin"}
+shell_interpreters = {"sh", "bash", "zsh", "dash", "ksh", "eval"}
 
 for seg in segments:
-    seg_has_launchctl = any(os.path.basename(t) == "launchctl" for t in seg)
-    if not any(touches_launchd(t) for t in seg) and not seg_has_launchctl:
-        continue
+    seg_touches_path = any(touches_launchd(t) for t in seg)
 
     idx = 0
+    is_command_lookup = False
     while idx < len(seg):
         tok = seg[idx]
         base = os.path.basename(tok)
@@ -119,15 +119,37 @@ for seg in segments:
             if touches_launchd(tok):
                 block()
             idx += 1
-        elif base in prefix_wrappers:
+        elif base == "sudo":
             idx += 1
             while idx < len(seg) and seg[idx].startswith("-"):
+                if seg[idx] in sudo_arg_flags and idx + 1 < len(seg):
+                    idx += 2
+                else:
+                    idx += 1
+        elif base == "command":
+            idx += 1
+            while idx < len(seg) and seg[idx].startswith("-"):
+                if "v" in seg[idx] or "V" in seg[idx]:
+                    is_command_lookup = True
+                idx += 1
+            if is_command_lookup:
+                break
+        elif base in prefix_wrappers:
+            idx += 1
+            while idx < len(seg) and (
+                seg[idx].startswith("-") or ("=" in seg[idx] and not seg[idx].startswith("-"))
+            ):
                 idx += 1
         else:
             break
 
+    if is_command_lookup:
+        continue
+
     if idx >= len(seg):
-        block()
+        if seg_touches_path:
+            block()
+        continue
 
     exe = seg[idx]
     prog = os.path.basename(exe)
@@ -135,9 +157,21 @@ for seg in segments:
 
     if prog == "launchctl":
         non_flag_args = [a for a in args if not a.startswith("-")]
-        if non_flag_args and non_flag_args[0] in {"print", "list", "blame", "procinfo", "error", "help"}:
-            continue
-        block()
+        if non_flag_args and non_flag_args[0] in {"bootstrap", "load", "submit", "enable"}:
+            block()
+        if seg_touches_path and (not non_flag_args or non_flag_args[0] not in {"print", "list", "blame", "procinfo", "error", "help"}):
+            block()
+        continue
+
+    if prog in shell_interpreters or prog in {"xargs", "find"}:
+        joined = re.sub(r"[\"\x27\\]", "", " ".join(args))
+        if seg_touches_path or touches_launchd(joined) or launchctl_bad_re.search(joined):
+            block()
+        continue
+
+    if not seg_touches_path:
+        continue
+
     if prog in readonly_bins:
         continue
     if prog == "plutil":
