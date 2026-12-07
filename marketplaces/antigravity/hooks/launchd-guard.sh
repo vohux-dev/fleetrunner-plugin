@@ -26,25 +26,41 @@ if not cmd:
 def strip_continuations(s: str) -> str:
     out: list[str] = []
     in_sq = False
+    in_dq = False
+    in_comment = False
+    word_boundary = True
     i = 0
     n = len(s)
     while i < n:
         ch = s[i]
-        if ch == "'"'"'" and not in_sq:
-            in_sq = True
+        if in_comment:
+            if ch == "\n":
+                in_comment = False
+                word_boundary = True
+                out.append(ch)
+            i += 1
+        elif ch == "'"'"'" and not in_dq:
+            in_sq = not in_sq
+            word_boundary = False
             out.append(ch)
             i += 1
-        elif ch == "'"'"'" and in_sq:
-            in_sq = False
+        elif ch == "\"" and not in_sq:
+            in_dq = not in_dq
+            word_boundary = False
             out.append(ch)
+            i += 1
+        elif ch == "#" and not in_sq and not in_dq and word_boundary:
+            in_comment = True
             i += 1
         elif ch == "\\" and not in_sq and i + 1 < n:
             if s[i + 1] == "\n":
                 i += 2
             else:
+                word_boundary = False
                 out.append(s[i : i + 2])
                 i += 2
         else:
+            word_boundary = ch in " \t\r\n;&|()<>"
             out.append(ch)
             i += 1
     return "".join(out)
@@ -65,6 +81,7 @@ def block() -> None:
 trigger_re = re.compile(r"launch(?:agents|daemons)|launchctl", re.IGNORECASE)
 
 lx = shlex.shlex(cmd, posix=True, punctuation_chars=";&|<>()\n")
+lx.commenters = ""
 lx.whitespace = " \t\r"
 lx.whitespace_split = True
 try:
