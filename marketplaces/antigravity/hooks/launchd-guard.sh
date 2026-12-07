@@ -25,6 +25,8 @@ if not cmd:
 
 display_name = os.environ["DISPLAY_NAME"]
 slug = os.environ["PLUGIN_SLUG"]
+ctl_name = f"{slug}ctl"
+ctl_abs = f"/Applications/{display_name}.app/Contents/MacOS/{ctl_name}"
 
 def block() -> None:
     sys.stderr.write(
@@ -33,20 +35,17 @@ def block() -> None:
     )
     sys.exit(2)
 
-# 1. Unconditionally block launchctl registration/loading verbs anywhere in the command.
-if re.search(r"(?:^|[\s;&|(){}`!])(?:/bin/)?launchctl\s+(?:bootstrap|load|submit|enable)(?:\s|[;&|(){}`]|$)", cmd):
-    block()
-
-# 2. Fast-path commands that never mention LaunchAgents or LaunchDaemons.
-if not re.search(r"launch(?:agents|daemons)", cmd, re.IGNORECASE):
-    sys.exit(0)
-
-# 3. Default-deny allowlist whenever LaunchAgents or LaunchDaemons is referenced:
-#    fail closed unless every command segment touching those paths is a pure read-only inspection.
 path_re = re.compile(r"launch(?:agents|daemons)", re.IGNORECASE)
+launchctl_bad_re = re.compile(
+    r"(?:^|[\s;&|(){}`!/])launchctl\s+(?:--\S+\s+|-\S+\s+)*(?:bootstrap|load|submit|enable)(?:\s|[;&|(){}`]|$)"
+)
 
 def touches_launchd(tok: str) -> bool:
     return bool(path_re.search(tok))
+
+unquoted_cmd = re.sub(r"[\"\x27\\]", "", cmd)
+if launchctl_bad_re.search(unquoted_cmd):
+    block()
 
 lx = shlex.shlex(cmd, posix=True, punctuation_chars=";&|<>()\n")
 lx.whitespace = " \t\r"
@@ -54,7 +53,13 @@ lx.whitespace_split = True
 try:
     raw_tokens = list(lx)
 except ValueError:
-    block()
+    if touches_launchd(unquoted_cmd) or "launchctl" in unquoted_cmd.lower():
+        block()
+    sys.exit(0)
+
+# Fast-path only AFTER shlex has resolved quotes and backslash escapes (`Launch"Agents"`, `Launch\Agents`).
+if not any(touches_launchd(t) or os.path.basename(t) == "launchctl" for t in raw_tokens) and not touches_launchd(unquoted_cmd):
+    sys.exit(0)
 
 redir_ops = {">", ">>", ">|", ">&", "&>", "&>>", "<>", "<", "<<", "<<<", "<&", "<<-"}
 out_redir_ops = {">", ">>", ">|", ">&", "&>", "&>>", "<>"}
@@ -62,13 +67,11 @@ out_redir_ops = {">", ">>", ">|", ">&", "&>", "&>>", "<>"}
 tokens: list[str] = []
 for tok in raw_tokens:
     if set(tok) <= set(";&|<>()\n") and tok not in redir_ops:
-        # Split compound punctuation such as `\n<`, `)|`, `|&`, `&|` cleanly.
         for part in re.findall(r">>|[<>][|&]?|[&][>]{1,2}|<<-?|<<<|;|&|\||\(|\)|\n", tok):
             tokens.append(part)
     else:
         tokens.append(tok)
 
-# Block any output redirection targeting LaunchAgents/LaunchDaemons (or missing target).
 for i, tok in enumerate(tokens):
     if tok in out_redir_ops:
         if i + 1 >= len(tokens) or touches_launchd(tokens[i + 1]):
@@ -102,11 +105,8 @@ readonly_bins = {
 prefix_wrappers = {"command", "builtin", "nohup", "time", "nice"}
 
 for seg in segments:
-    if not any(touches_launchd(t) for t in seg):
-        # Even in segments without a literal path, block launchctl registration verbs.
-        for k, t in enumerate(seg):
-            if os.path.basename(t) == "launchctl" and k + 1 < len(seg) and seg[k + 1] in {"bootstrap", "load", "submit", "enable"}:
-                block()
+    seg_has_launchctl = any(os.path.basename(t) == "launchctl" for t in seg)
+    if not any(touches_launchd(t) for t in seg) and not seg_has_launchctl:
         continue
 
     idx = 0
@@ -129,30 +129,30 @@ for seg in segments:
     if idx >= len(seg):
         block()
 
-    prog = os.path.basename(seg[idx])
+    exe = seg[idx]
+    prog = os.path.basename(exe)
     args = seg[idx + 1 :]
 
+    if prog == "launchctl":
+        non_flag_args = [a for a in args if not a.startswith("-")]
+        if non_flag_args and non_flag_args[0] in {"print", "list", "blame", "procinfo", "error", "help"}:
+            continue
+        block()
     if prog in readonly_bins:
         continue
     if prog == "plutil":
         if args and args[0] in {"-p", "-lint"} and not any(a in {"-o", "-convert", "-replace", "-insert", "-remove"} for a in args):
             continue
         block()
-    if prog == "launchctl":
-        if args and args[0] in {"print", "list", "blame", "procinfo", "error", "help"}:
-            continue
-        block()
     if prog == "cp":
-        # Allow copying OUT of LaunchAgents/LaunchDaemons to an outside backup path only.
         if any(a in {"-t", "--target-directory"} or a.startswith("--target-directory=") for a in args):
             block()
         non_flags = [a for a in args if not a.startswith("-")]
         if len(non_flags) >= 2 and not touches_launchd(non_flags[-1]):
             continue
         block()
-    if prog.endswith("ctl") and args and args[0] in {"import", "notices", "status", "list", "health"}:
+    if exe == ctl_abs and args and args[0] in {"import", "notices", "status", "list", "health"}:
         continue
 
-    # Any other executable (mv, install, tee, sudo, exec, bash/sh, python, node, tar, xargs, find, etc.) is blocked!
     block()
 '
