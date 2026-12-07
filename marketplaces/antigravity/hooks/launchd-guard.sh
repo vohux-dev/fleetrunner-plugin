@@ -23,6 +23,34 @@ cmd = str(inp.get("command") or inp.get("CommandLine") or "").strip()
 if not cmd:
     sys.exit(0)
 
+def strip_continuations(s: str) -> str:
+    out: list[str] = []
+    in_sq = False
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch == "'"'"'" and not in_sq:
+            in_sq = True
+            out.append(ch)
+            i += 1
+        elif ch == "'"'"'" and in_sq:
+            in_sq = False
+            out.append(ch)
+            i += 1
+        elif ch == "\\" and not in_sq and i + 1 < n:
+            if s[i + 1] == "\n":
+                i += 2
+            else:
+                out.append(s[i : i + 2])
+                i += 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+cmd = strip_continuations(cmd)
+
 display_name = os.environ["DISPLAY_NAME"]
 slug = os.environ["PLUGIN_SLUG"]
 ctl_abs = f"/Applications/{display_name}.app/Contents/MacOS/{slug}ctl"
