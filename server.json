@@ -1,28 +1,22 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
   "name": "com.vohux/fleetrunner",
   "title": "FleetRunner",
-  "description": "Safe macOS background job scheduler & launchd firewall with Touch ID & MCP 2.0.",
-  "version": "2.0.0",
+  "description": "Touch ID launchd firewall & native macOS background job scheduler MCP server.",
+  "version": "2.1.0",
   "websiteUrl": "https://vohux.com/fleetrunner",
   "repository": {
-    "url": "https://github.com/vohux-dev/fleetrunner-plugin",
+    "url": "https://github.com/vohux/fleetrunner-plugin",
     "source": "github"
   },
   "packages": [
     {
-      "registryType": "mcpb",
-      "identifier": "https://github.com/vohux-dev/fleetrunner-plugin/releases/download/v2.0.0/fleetrunner-2.0.0.mcpb",
-      "fileSha256": "15934559bb367d2c3dda50e6d6e3355387571447f5ad39ca28a848a7b3e41285",
+      "registryType": "npm",
+      "identifier": "@vohux/fleetrunner-mcp",
+      "version": "2.1.0",
       "transport": {
         "type": "stdio"
       }
-    }
-  ],
-  "icons": [
-    {
-      "src": "https://raw.githubusercontent.com/vohux-dev/fleetrunner-plugin/main/assets/icon.png",
-      "mimeType": "image/png"
     }
   ]
 }

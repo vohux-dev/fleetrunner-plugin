@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "fleetrunner",
   "displayName": "FleetRunner",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Safe macOS background job scheduler for AI agents \u2014 manage recurring, watch-path, and continuous jobs through FleetRunner with one Login Item and Touch ID approval.",
   "logo": "icon.png",
   "category": [
