@@ -11,7 +11,7 @@ import { constants as osConstants } from "node:os";
 
 const DISPLAY_NAME = "FleetRunner";
 const SLUG = "fleetrunner";
-const VERSION = "2.0.0";
+const VERSION = "2.1.0";
 const DEFAULT_CTL = process.env.FLEETRUNNER_CTL_PATH || "/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl";
 const READ_ONLY =
   process.argv.includes("--read-only") ||
