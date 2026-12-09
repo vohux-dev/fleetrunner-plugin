@@ -67,7 +67,7 @@ jobs:
 
           mcpb_pkg = json.loads(Path("marketplaces/claude-desktop-mcpb/package.json").read_text())
           assert mcpb_pkg["type"] == "module"
-          assert mcpb_pkg["version"] == "1.0.1"
+          assert mcpb_pkg["version"] == "2.0.0"
 
           env = dict(os.environ, FLEETRUNNER_CTL_PATH="/nonexistent/fleetrunnerctl")
           for entry in [
@@ -86,7 +86,7 @@ jobs:
               assert len(reply["result"]["tools"]) == 6
 
           srv = json.loads(Path("server.json").read_text())
-          assert srv["version"] == "1.0.1"
+          assert srv["version"] == "2.0.0"
           assert len(srv["packages"][0]["fileSha256"]) == 64
-          print("All FleetRunner v1.0.1 plugin verification checks passed.")
+          print("All FleetRunner v2.0.0 plugin verification checks passed.")
           PY

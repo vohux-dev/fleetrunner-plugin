@@ -2,6 +2,12 @@
 
 All notable changes to `vohux-dev/fleetrunner-plugin` (`com.vohux/fleetrunner`) are documented in this file.
 
+## [2.0.0] - 2026-12-08
+
+### Added
+- Synced FleetRunner `v2.0.0` across all 16 AI marketplace manifests, MCPB bundle (`fleetrunner-2.0.0.mcpb`), and Homebrew Cask (`medlars/tap/fleetrunner`).
+- Documented MCP 2.0 server capabilities (`fleetrunner://health`, `fleetrunner://jobs`, `fleetrunner://notices`, prompts, and `simulate_schedule`), 3-Step Zero-Terminal Setup Wizard auto-wiring, Pre-Flight Script Doctor, per-job `wait4`/`rusage` telemetry, smart hardware/mount preconditions, and Multi-Mac signed `Fleetfile.json` sync.
+
 ## [1.0.1] - 2026-12-06
 
 ### Fixed

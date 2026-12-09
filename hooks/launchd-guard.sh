@@ -4,6 +4,7 @@ set -euo pipefail
 
 DISPLAY_NAME="FleetRunner" \
 PLUGIN_SLUG="fleetrunner" \
+CTL_ABS="/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl" \
 python3 -c '
 import json, os, re, shlex, sys
 
@@ -25,7 +26,7 @@ if not raw_cmd:
 
 display_name = os.environ["DISPLAY_NAME"]
 slug = os.environ["PLUGIN_SLUG"]
-ctl_abs = f"/Applications/{display_name}.app/Contents/MacOS/{slug}ctl"
+ctl_abs = os.environ["CTL_ABS"]
 
 def block() -> None:
     sys.stderr.write(
@@ -45,6 +46,28 @@ if not trigger_re.search(folded_raw):
 for candidate in (raw_cmd, folded_raw):
     if any(op in candidate for op in ("$(", "$[", "`", "<<", "<(", ">(")):
         block()
+
+def is_safe_non_launchd_dest(p: str) -> bool:
+    if not p:
+        return False
+    if p == "/dev/null":
+        return True
+    if any(c in p for c in "$*?[{`\r\n"):
+        return False
+    clean = re.sub(r"[\"\x27\\]", "", p)
+    if trigger_re.search(clean):
+        return False
+    exp = os.path.expanduser(p)
+    abs_p = os.path.abspath(exp)
+    for cand in (
+        exp,
+        abs_p,
+        os.path.realpath(abs_p),
+        os.path.realpath(os.path.dirname(abs_p)),
+    ):
+        if trigger_re.search(cand):
+            return False
+    return True
 
 def strip_continuations_and_comments(s: str) -> str:
     out: list[str] = []
@@ -122,7 +145,7 @@ for i, tok in enumerate(tokens):
         target = tokens[i + 1]
         if tok == ">&" and target.isdigit():
             continue
-        if target != "/dev/null":
+        if not is_safe_non_launchd_dest(target):
             block()
     elif tok in in_redir_ops:
         block()
@@ -155,6 +178,7 @@ readonly_bins = {
     "ls", "stat", "file", "head", "tail", "cat", "grep", "egrep", "fgrep", "rg",
     "shasum", "sha256sum", "md5", "wc", "diff", "cmp", "realpath", "dirname", "basename",
 }
+system_dirs = {"/bin", "/usr/bin", "/usr/sbin", "/sbin", "/opt/homebrew/bin", "/usr/local/bin"}
 
 for seg in segments:
     idx = 0
@@ -174,12 +198,80 @@ for seg in segments:
     prog = os.path.basename(exe)
     args = seg[idx + 1 :]
 
+    if exe == ctl_abs:
+        ctl_args = [a for a in args if a not in {"--json", "-j"}]
+        if ctl_args and ctl_args[0] in {"import", "notices", "status", "list", "health"}:
+            continue
+        block()
+
+    if exe != prog and os.path.dirname(exe) not in system_dirs:
+        block()
+
     if prog in {"which", "type", "whereis"}:
         if args and all(not a.startswith("-") for a in args):
             continue
         block()
-    if prog in readonly_bins:
+    if prog == "echo":
         continue
+    if prog == "printf":
+        if not any(a == "-v" or a.startswith("-v") for a in args):
+            continue
+        block()
+    if prog in readonly_bins:
+        if prog == "rg" and any(a == "--pre" or a.startswith("--pre=") for a in args):
+            block()
+        continue
+    if prog == "cp":
+        if any(a == "-t" or a.startswith("-t") or a.startswith("--target-directory") for a in args):
+            block()
+        pos: list[str] = []
+        skip_opts = False
+        for a in args:
+            if skip_opts:
+                pos.append(a)
+            elif a == "--":
+                skip_opts = True
+            elif not a.startswith("-"):
+                pos.append(a)
+        if len(pos) >= 2 and is_safe_non_launchd_dest(pos[-1]):
+            continue
+        block()
+    if prog == "git":
+        git_ro = {
+            "status", "diff", "log", "show", "grep", "blame", "rev-parse",
+            "ls-files", "ls-tree", "cat-file", "branch", "tag", "remote",
+            "describe", "shortlog",
+        }
+        git_flag0 = {
+            "--no-pager", "--paginate", "-p", "--bare", "--no-replace-objects",
+            "--literal-pathspecs", "--glob-pathspecs", "--noglob-pathspecs", "--icase-pathspecs",
+        }
+        git_flag1 = {"-C", "--git-dir", "--work-tree", "--namespace"}
+        gi = 0
+        git_paths: list[str] = [os.getcwd()]
+        while gi < len(args):
+            ga = args[gi]
+            if ga in git_flag0:
+                gi += 1
+            elif ga in git_flag1:
+                if gi + 1 >= len(args):
+                    block()
+                if ga != "--namespace":
+                    git_paths.append(args[gi + 1])
+                gi += 2
+            elif any(ga.startswith(pfx) for pfx in ("--git-dir=", "--work-tree=", "--namespace=")):
+                if not ga.startswith("--namespace="):
+                    git_paths.append(ga.split("=", 1)[1])
+                gi += 1
+            elif ga.startswith("-"):
+                block()
+            else:
+                break
+        if gi < len(args) and all(is_safe_non_launchd_dest(gp) for gp in git_paths):
+            sub = args[gi]
+            if sub in git_ro or sub in {"commit", "add"}:
+                continue
+        block()
     if prog == "plutil":
         if args and args[0] in {"-p", "-lint"} and not any(
             a in {"-o", "-convert", "-replace", "-insert", "-remove"} or a.startswith("-o")
@@ -191,8 +283,6 @@ for seg in segments:
         if args and args[0] in {"print", "list", "blame", "procinfo", "error", "help"}:
             continue
         block()
-    if exe == ctl_abs and args and args[0] in {"import", "notices", "status", "list", "health"}:
-        continue
 
     block()
 '
