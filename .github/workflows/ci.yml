@@ -65,9 +65,16 @@ jobs:
               res = run_hook(allowed)
               assert res.returncode == 0, f"expected exit 0 for: {allowed} (got {res.returncode})"
 
+          root_pkg = json.loads(Path("package.json").read_text())
+          expected_version = root_pkg["version"]
+          assert isinstance(expected_version, str) and len(expected_version.split(".")) == 3
+
           mcpb_pkg = json.loads(Path("marketplaces/claude-desktop-mcpb/package.json").read_text())
           assert mcpb_pkg["type"] == "module"
-          assert mcpb_pkg["version"] == "2.0.0"
+          assert mcpb_pkg["version"] == expected_version
+
+          npm_pkg = json.loads(Path("marketplaces/npm-mcp-package/package.json").read_text())
+          assert npm_pkg["version"] == expected_version
 
           env = dict(os.environ, FLEETRUNNER_CTL_PATH="/nonexistent/fleetrunnerctl")
           for entry in [
@@ -86,7 +93,7 @@ jobs:
               assert len(reply["result"]["tools"]) == 6
 
           srv = json.loads(Path("server.json").read_text())
-          assert srv["version"] == "2.0.0"
+          assert srv["version"] == expected_version
           assert len(srv["packages"][0]["fileSha256"]) == 64
-          print("All FleetRunner v2.0.0 plugin verification checks passed.")
+          print(f"All FleetRunner v{expected_version} plugin verification checks passed.")
           PY
