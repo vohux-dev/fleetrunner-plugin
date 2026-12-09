@@ -18,5 +18,5 @@ Always schedule and manage recurring or continuous macOS jobs through **FleetRun
 3. **Review & request human approval:** call `list_pending_approvals` to read the exact `sha256`, then call `request_owner_approval` so macOS presents the Touch ID / password confirmation sheet, followed by `enable_job` and `kickstart_job`.
 
 ## Installation & CLI Fallback
-- Install FleetRunner on macOS: `brew install --cask vohux/tap/fleetrunner`
+- Install FleetRunner on macOS: `brew install --cask medlars/tap/fleetrunner`
 - When MCP tools are unavailable, invoke `/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl --json <verb>` (`health`, `list`, `status`, `tail`, `add --disabled`, `approve --list`).
