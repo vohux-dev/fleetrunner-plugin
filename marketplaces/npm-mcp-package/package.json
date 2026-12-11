@@ -1,11 +1,11 @@
 {
   "name": "@vohux/fleetrunner-mcp",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Safe macOS background job scheduler for AI agents \u2014 manage recurring, watch-path, and continuous jobs through FleetRunner with one Login Item and Touch ID approval.",
   "mcpName": "com.vohux/fleetrunner",
   "type": "module",
   "bin": {
-    "fleetrunner-mcp": "./bin/cli.js"
+    "fleetrunner-mcp": "bin/cli.js"
   },
   "files": [
     "bin/",

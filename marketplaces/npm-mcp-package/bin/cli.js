@@ -11,7 +11,7 @@ import { constants as osConstants } from "node:os";
 
 const DISPLAY_NAME = "FleetRunner";
 const SLUG = "fleetrunner";
-const VERSION = "2.1.0";
+const VERSION = "2.2.0";
 const DEFAULT_CTL = process.env.FLEETRUNNER_CTL_PATH || "/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl";
 const READ_ONLY =
   process.argv.includes("--read-only") ||
@@ -494,7 +494,7 @@ if (process.platform === "darwin" && existsSync(DEFAULT_CTL)) {
   const SUPPORTED = new Set(["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]);
   const INSTALL_MSG =
     `${DISPLAY_NAME}.app (macOS 14+) is required to manage local macOS background jobs. ` +
-    `Install via: brew install --cask medlars/tap/fleetrunner or https://vohux.com/fleetrunner`;
+    `Install via: brew install --cask vohux/tap/fleetrunner or https://vohux.com/fleetrunner`;
 
   function handleRpc(raw) {
     let msg;
