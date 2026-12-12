@@ -1,6 +1,6 @@
 cask "fleetrunner" do
-  version "2.2.0"
-  sha256 "86cba4b316e1421fbb2a4ade62ed8e9ee823f7eb04eca4e8bb78a9b7d8d340ad"
+  version "2.3.0"
+  sha256 "866591a3ad257f52a8100b9802d8c74d936fd9b0236ecfcc3cd901b455c0d17c"
 
   url "https://downloads.vohux.com/fleetrunner/FleetRunner-#{version}.dmg"
   name "FleetRunner"
