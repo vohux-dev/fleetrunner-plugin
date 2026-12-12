@@ -11,7 +11,7 @@ import { constants as osConstants } from "node:os";
 
 const DISPLAY_NAME = "FleetRunner";
 const SLUG = "fleetrunner";
-const VERSION = "2.2.0";
+const VERSION = "2.3.0";
 const DEFAULT_CTL = process.env.FLEETRUNNER_CTL_PATH || "/Applications/FleetRunner.app/Contents/MacOS/fleetrunnerctl";
 const READ_ONLY =
   process.argv.includes("--read-only") ||
@@ -373,6 +373,29 @@ if (process.platform === "darwin" && existsSync(DEFAULT_CTL)) {
             "type": "string"
           },
           "description": "Map ENV_NAME -> Keychain account name (never pass literal secrets)."
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Parent job labels (optionally suffixed with :on_success, :on_failure, or :on_any)."
+        },
+        "isOneshot": {
+          "type": "boolean",
+          "description": "Auto-archive after first successful exit 0 + TTL."
+        },
+        "oneshotTTLSeconds": {
+          "type": "integer",
+          "description": "Auto-archive TTL in seconds for oneshot jobs (60..604800)."
+        },
+        "maxWallSeconds": {
+          "type": "integer",
+          "description": "Hard wall-clock runtime cap in seconds (1..86400)."
+        },
+        "maxMemoryMB": {
+          "type": "integer",
+          "description": "Virtual address space cap in MB enforced via RLIMIT_AS (16..65536)."
         }
       },
       "additionalProperties": false,

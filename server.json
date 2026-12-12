@@ -3,7 +3,7 @@
   "name": "com.vohux/fleetrunner",
   "title": "FleetRunner",
   "description": "FleetRunner: Touch ID-governed macOS background job scheduler and MCP server.",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "websiteUrl": "https://vohux.com/fleetrunner",
   "repository": {
     "url": "https://github.com/vohux/fleetrunner-plugin",
@@ -13,15 +13,15 @@
     {
       "registryType": "npm",
       "identifier": "@vohux/fleetrunner-mcp",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "transport": {
         "type": "stdio"
       }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/vohux-dev/fleetrunner-plugin/releases/download/v2.2.0/fleetrunner-2.2.0.mcpb",
-      "fileSha256": "c880b89254dff96c2885053eece32b6dbee9afaeae6ad2dcce65232a7d380f15",
+      "identifier": "https://github.com/vohux-dev/fleetrunner-plugin/releases/download/v2.3.0/fleetrunner-2.3.0.mcpb",
+      "fileSha256": "11571bfc84bbf69d3cf3222ac21bb9a6e95dffc839e196108d82d6ae56661917",
       "transport": {
         "type": "stdio"
       }
