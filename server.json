@@ -6,7 +6,7 @@
   "version": "2.3.0",
   "websiteUrl": "https://vohux.com/fleetrunner",
   "repository": {
-    "url": "https://github.com/vohux/fleetrunner-plugin",
+    "url": "https://github.com/vohux-dev/fleetrunner-plugin",
     "source": "github"
   },
   "packages": [

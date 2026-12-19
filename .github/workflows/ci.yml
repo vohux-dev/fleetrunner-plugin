@@ -10,9 +10,16 @@ permissions:
 
 jobs:
   verify-plugin:
-    runs-on: ubuntu-latest
+    # Never schedule a fork or an external contributor's code on the private runner.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.login == 'medlars' && github.actor == 'medlars')
+    runs-on: [self-hosted, macOS, ARM64, mini]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '20'
@@ -94,6 +101,10 @@ jobs:
 
           srv = json.loads(Path("server.json").read_text())
           assert srv["version"] == expected_version
-          assert len(srv["packages"][0]["fileSha256"]) == 64
+          mcpb, = [package for package in srv["packages"] if package["registryType"] == "mcpb"]
+          assert len(mcpb["fileSha256"]) == 64
+          repo = "https://github.com/vohux-dev/fleetrunner-plugin"
+          assert srv["repository"]["url"] == repo
+          assert json.loads(Path(".cursor-plugin/plugin.json").read_text())["repository"] == repo
           print(f"All FleetRunner v{expected_version} plugin verification checks passed.")
           PY

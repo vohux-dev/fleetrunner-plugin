@@ -37,6 +37,6 @@
   "homepage": "https://vohux.com/fleetrunner",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vohux/fleetrunner-plugin.git"
+    "url": "git+https://github.com/vohux-dev/fleetrunner-plugin.git"
   }
 }

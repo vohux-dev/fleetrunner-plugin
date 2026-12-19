@@ -11,7 +11,7 @@
   },
   "publisher": "vohux",
   "homepage": "https://vohux.com/fleetrunner",
-  "repository": "https://github.com/vohux/fleetrunner-plugin",
+  "repository": "https://github.com/vohux-dev/fleetrunner-plugin",
   "license": "Apache-2.0",
   "logo": "./icon.png",
   "keywords": [
