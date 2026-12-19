@@ -1,7 +1,10 @@
 name: CI
 
 on:
-  pull_request:
+  # Use the base branch's review policy. A PR cannot edit its own admission test.
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -10,15 +13,19 @@ permissions:
 
 jobs:
   verify-plugin:
-    # Never schedule a fork or an external contributor's code on the private runner.
+    # Only a maintainer-authored branch in this repo may run PR code.
+    # Runner access must also be restricted to this workflow on main at the
+    # organization level. Do not register a general-purpose repo runner.
     if: >-
       github.event_name == 'push' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
-       github.event.pull_request.user.login == 'medlars' && github.actor == 'medlars')
+       github.event.pull_request.user.login == 'medlars' && github.actor == 'medlars' &&
+       github.triggering_actor == 'medlars')
     runs-on: [self-hosted, macOS, ARM64, mini]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
