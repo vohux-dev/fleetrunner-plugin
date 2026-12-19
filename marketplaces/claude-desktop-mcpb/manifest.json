@@ -12,8 +12,8 @@
     "url": "https://vohux.com"
   },
   "homepage": "https://vohux.com/fleetrunner",
-  "documentation": "https://github.com/vohux/fleetrunner-plugin#readme",
-  "support": "https://github.com/vohux/fleetrunner-plugin/issues",
+  "documentation": "https://github.com/vohux-dev/fleetrunner-plugin#readme",
+  "support": "https://github.com/vohux-dev/fleetrunner-plugin/issues",
   "icon": "icon.png",
   "server": {
     "type": "node",
